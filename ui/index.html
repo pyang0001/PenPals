@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PenPals · Listing explorer</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/stamp.svg" type="image/svg+xml">
+  <script defer src="/selection.js"></script>
+  <script defer src="/desk.js"></script>
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4 2.1Q12 12 12 13.5M12 16.5v.1"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.1" ry="9"/><path d="M3 12h18"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v5q0 1 1 1h14q1 0 1-1v-5"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 14v5q0 1 1 1h14q1 0 1-1v-5"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path d="m3 6 9 7 9-7"/></symbol>
+    <symbol id="grip" viewBox="0 0 24 24"><path stroke-width="3.4" d="M9 5v.1M15 5v.1M9 12v.1M15 12v.1M9 19v.1M15 19v.1"/></symbol>
+  </svg>
+  <header>
+    <div class="frame nav">
+      <a class="brand" href="/" aria-label="PenPals home">
+        <svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="12" fill="#3458d9"/>
+          <path d="M7 17.5 33 8 24.5 32 18 23Z" fill="white"/>
+          <path d="m18 23 11-11-14.5 9L14 30l5.5-5" fill="#9fccff"/>
+          <path d="m18 23 11-11-8.8 13.8" fill="#d2edff"/>
+        </svg>
+        PenPals
+      </a>
+      <nav>
+        <a href="https://www.penpalsnow.com/do/search.html" target="_blank" rel="noopener noreferrer">PenPalsNow <svg class="icon"><use href="#arrow"/></svg></a>
+        <button class="quiet" type="button" id="guide"><svg class="icon"><use href="#info"/></svg>How to use</button>
+      </nav>
+    </div>
+  </header>
+  <main class="frame">
+    <div class="intro">
+      <div><h1>Listing explorer</h1>
+        <p>Search public pen pal ads and save the results as a CSV.</p>
+      </div>
+      <img class="postmark" src="/stamp.svg" alt="">
+    </div>
+    <section class="card settings" aria-label="Search settings">
+      <form id="filters">
+        <label>Country<span class="select country"><svg class="icon"><use href="#globe"/></svg><select name="country" id="country"></select></span></label>
+        <label>Age group<span class="select"><select name="age" id="age"></select></span></label>
+        <label>Gender<span class="select"><select name="gender" id="gender"></select></span></label>
+        <label>Page limit<span class="select"><select name="pages" id="pages">
+          <option value="1">1 page</option><option value="2">2 pages</option>
+          <option value="5">5 pages</option><option value="10">10 pages</option>
+          <option value="50">50 pages</option><option value="100">100 pages</option>
+          <option value="0">All pages</option>
+        </select></span></label>
+        <button class="btn primary" id="start" disabled><svg class="icon"><use href="#play"/></svg>Start search</button>
+      </form>
+      <div id="run" class="run" hidden>
+        <div id="run-state"><span id="status-label"></span></div>
+        <p id="progress-copy"></p>
+        <button class="quiet" id="resume" hidden>Resume search</button>
+        <progress id="progress" aria-label="Ads scanned"></progress>
+      </div>
+      <p class="error" id="run-error" role="alert" hidden></p>
+    </section>
+    <section class="card capture" aria-labelledby="capture-title">
+      <div>
+        <h2 id="capture-title">Save emails from selected ads</h2>
+        <p>Drag <strong>PenPal CSV</strong> to your bookmarks bar. Open it on
+          <a href="https://www.penpalsnow.com/do/search.html" target="_blank" rel="noopener noreferrer">PenPalsNow results</a>,
+          then reveal the adult contacts you want to save.</p>
+        <button type="button" id="capture-guide" class="quiet">How to save a contact <svg class="icon"><use href="#chevron"/></svg></button>
+      </div>
+      <a id="bookmark" class="btn" draggable="true" title="Drag this link to your bookmarks bar" hidden><svg class="icon"><use href="#grip"/></svg>PenPal CSV</a>
+      <p id="restart" class="error" role="status" hidden>Pause any active search, press Ctrl+C in the terminal and reopen Start PenPals.cmd to enable the bookmark.</p>
+    </section>
+    <section class="card results" aria-labelledby="results-label">
+      <div class="toolbar">
+        <h2 id="results-label">Results <span id="count">0</span></h2>
+        <div class="tools">
+          <label class="find"><svg class="icon"><use href="#search"/></svg><input type="search" id="query" placeholder="Search results" aria-label="Search results" maxlength="200"></label>
+          <button id="import" type="button" class="btn"><svg class="icon"><use href="#upload"/></svg>Import contacts</button>
+          <div class="split">
+            <a id="export" class="btn solid" aria-disabled="true" download><svg class="icon"><use href="#download"/></svg>Export CSV</a>
+            <button id="more" class="btn solid" aria-label="Choose CSV format" aria-expanded="false" aria-controls="formats" disabled><svg class="icon"><use href="#down"/></svg></button>
+            <div id="formats" hidden>
+              <a href="/download.csv" id="full-format" download>All six columns</a>
+              <a href="/download.csv?format=messages" download>Messages only</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="notice"><svg class="icon"><use href="#mail"/></svg><span id="notice">Start search collects public ads. Use Import contacts with your bookmark CSV to show matching email addresses here.</span></div>
+      <p class="error" id="error" hidden role="alert"></p>
+      <div class="table-wrap" id="rows-view" hidden>
+        <table>
+          <thead><tr><th>Email address</th><th>Name</th><th>Country</th><th>Age</th><th>Gender</th><th>Message</th><th aria-label="Details"></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="empty">
+        <span><svg class="icon"><use href="#mail"/></svg></span>
+        <h3 id="empty-title">No listings yet</h3>
+        <p id="empty-text">Choose your filters and start a search to see the results.</p>
+      </div>
+      <footer id="pagination" hidden>
+        <span id="range"></span>
+        <div><button class="btn" id="prev" aria-label="Previous page"><svg class="icon"><use href="#chevron"/></svg></button>
+          <span id="page"></span><button class="btn" id="next" aria-label="Next page"><svg class="icon"><use href="#chevron"/></svg></button></div>
+      </footer>
+    </section>
+    <div class="footnote"><span><i></i> Saved on this computer</span><span>Data from PenPalsNow</span></div>
+  </main>
+  <dialog id="dialog">
+    <form method="dialog"><button class="close" aria-label="Close" type="button" id="close">×</button></form>
+    <section id="instructions" hidden>
+      <h2 id="guide-title">How to use PenPals</h2>
+      <ol>
+        <li>Select a country, age group, gender and page limit. A page usually contains five public ads.</li>
+        <li>Choose <strong>Start search</strong>. You can pause a long search and resume after reopening the app. Keep the terminal open while searching.</li>
+        <li>Open a row to read the complete message. The Age column shows the range published on the site. Recognizable email addresses and @ handles in messages are redacted.</li>
+        <li>The app reads the public Name field for age groups 19 and up. It skips the mixed 16–18 group and unknown ages. Earlier searches may have rows without saved names.</li>
+        <li>Use <strong>Import contacts</strong> to match email addresses from a CSV you have permission to use. The app leaves hidden email links untouched.</li>
+        <li><strong>Export CSV</strong> saves all collected rows, even if you filtered the preview. Choose the arrow for messages only. Completed runs are saved in the project’s exports folder.</li>
+      </ol>
+    </section>
+    <section id="bookmark-help" hidden>
+      <h2 id="bookmark-title">Save selected contacts</h2>
+      <ol>
+        <li>In Chrome or Edge, press <strong>Ctrl+Shift+B</strong> if your bookmarks bar is hidden. Drag <strong>PenPal CSV</strong> from the app to the bar. Replace any older copy.</li>
+        <li>On a PenPalsNow search results page, click the bookmark. A small panel shows the number selected.</li>
+        <li>Click the site’s <strong>Hidden, click here to show e-mail</strong> link for a contact you have permission to save. When the address appears, that ad is selected. If the address is already visible, choose <strong>+ Save</strong>. Choose <strong>Remove</strong> to deselect.</li>
+        <li>Choose <strong>Download CSV</strong> before leaving the page. The file contains the selected ads and their messages. Only ads in age groups 19 and up qualify.</li>
+        <li>To see the addresses in this app too, choose <strong>Import contacts</strong> and load the saved file. Only unique matching messages can fill a row.</li>
+      </ol>
+    </section>
+    <section id="contact-panel" hidden>
+      <h2 id="contact-title">Import contacts</h2>
+      <p>Select <strong>PenPalsNow-selected.csv</strong> from the bookmark, or a UTF-8 file you have permission to use with <strong>Email address</strong> and <strong>Message</strong> columns.</p>
+      <p>The full message must match one listing. You can use a copy of your export as a template. Save a new export after importing to include matched names and addresses.</p>
+      <p>Contacts stay in memory until you remove them or stop Python. Removing contacts leaves previous CSV files unchanged.</p>
+      <label class="file-label">Contact CSV · Up to 32 MiB<input id="file" type="file" accept=".csv,text/csv"></label>
+      <p class="error" id="file-error" role="alert" hidden></p>
+      <div class="actions"><button type="button" id="unload" class="quiet" hidden>Remove contacts</button><button type="button" class="btn primary" id="attach">Import CSV</button></div>
+    </section>
+    <section id="detail" hidden>
+      <h2 id="detail-title">Listing</h2>
+      <p id="detail-meta"></p>
+      <dl id="detail-contact">
+        <dt>Email address</dt><dd id="detail-email"></dd>
+        <dt>Name</dt><dd id="detail-name"></dd>
+      </dl>
+      <div id="detail-message"></div>
+    </section>
+  </dialog>
+</body>
+</html>
