@@ -3,6 +3,7 @@
 import io
 import json
 import sqlite3
+import sys
 import threading
 from collections import Counter
 from dataclasses import asdict, dataclass
@@ -16,7 +17,10 @@ from penpals_csv import display_name, match_contact, message_key, parse_contacts
 from penpals_parser import ADULT_GROUPS, ParseError, parse_page
 
 
-ROOT = Path(__file__).resolve().parent
+# A one-file build unpacks its resources to a temporary directory. Only the
+# executable's own directory persists across launches of the portable app.
+BUNDLE_ROOT = Path(__file__).resolve().parent
+ROOT = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else BUNDLE_ROOT
 COUNTRIES = {
     "US": "United States", "ALL": "All countries", "AU": "Australia",
     "CA": "Canada", "FR": "France", "DE": "Germany", "IN": "India",

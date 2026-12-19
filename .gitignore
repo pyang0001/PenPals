@@ -5,3 +5,5 @@ data/
 exports/
 *.csv
 .pytest_cache/
+/build/
+/dist/

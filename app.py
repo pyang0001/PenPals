@@ -4,17 +4,19 @@ import argparse
 import json
 import os
 import sys
+import threading
 import webbrowser
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from penpals import AGES, COUNTRIES, GENDERS, ROOT, Collector, Search
+from penpals import AGES, BUNDLE_ROOT, COUNTRIES, GENDERS, ROOT, Collector, Search
 from penpals_csv import HEADERS
 from penpals_parser import ADULT_GROUPS
 
 
+VERSION = "1.0.0-demo.1"
 STATIC = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
           "/selection.js": ("selection.js", "text/javascript"),
           "/desk.js": ("desk.js", "text/javascript"), "/stamp.svg": ("stamp.svg", "image/svg+xml")}
@@ -68,7 +70,7 @@ class Handler(BaseHTTPRequestHandler):
         args = parse_qs(url.query)
         if url.path in STATIC:
             filename, mime = STATIC[url.path]
-            self.send_data((ROOT / "ui" / filename).read_bytes(), mime)
+            self.send_data((BUNDLE_ROOT / "ui" / filename).read_bytes(), mime)
         elif url.path == "/api/options":
             self.send_json(dict(countries=COUNTRIES, ages=AGES, genders=GENDERS,
                                 headers=HEADERS, publicNameAges=ADULT_GROUPS))
@@ -158,8 +160,19 @@ def cli(args, collector):
         print("No matching public listings.")
 
 
+def stop_on_eof(server):
+    """Let a parent process stop the local server cleanly by closing its pipe."""
+    while sys.stdin.buffer.read(1):
+        pass
+    server.shutdown()
+
+
 def main():
     parser = argparse.ArgumentParser(description="PenPals public listings and CSV export")
+    parser.add_argument("--version", action="version", version=f"PenPals {VERSION}")
+    parser.add_argument("--stop-on-eof", action="store_true", help=argparse.SUPPRESS)
+    if getattr(sys, "frozen", False):
+        parser.add_argument("--licenses", action="store_true", help="Show bundled third-party license notices")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--run", action="store_true", help="Run one search without the UI")
     mode.add_argument("--resume", action="store_true", help="Resume the last interrupted search without the UI")
@@ -171,6 +184,9 @@ def main():
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
+    if getattr(args, "licenses", False):
+        sys.stdout.buffer.write((BUNDLE_ROOT / "licenses.txt").read_bytes())
+        return
     if args.contacts and not (args.run or args.resume):
         parser.error("--contacts requires --run or --resume. In the UI, use Import contacts.")
     with workspace_lock():
@@ -182,7 +198,11 @@ def main():
             with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
                 server.collector = collector
                 url = f"http://127.0.0.1:{server.server_port}/"
-                print(f"PenPals is running at {url}\nKeep this window open. Press Ctrl+C to stop.", flush=True)
+                print(f"PenPals {VERSION} is running at {url}\n"
+                      f"CSV folder: {ROOT / 'exports'}\n"
+                      "Keep this window open. Press Ctrl+C to stop.", flush=True)
+                if args.stop_on_eof:
+                    threading.Thread(target=stop_on_eof, args=(server,), daemon=True).start()
                 if not args.no_browser:
                     webbrowser.open(url)
                 server.serve_forever()

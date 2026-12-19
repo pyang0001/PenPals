@@ -1,8 +1,10 @@
 # PenPals
 
+**Windows demo** · [Download PenPals.exe](./Versions/Version1/PenPals.exe?raw=true) or read the [Demo 1 quick start](./Versions/Version1/README.md). The portable version includes Python. Save it in a writable folder and double-click it.
+
 A local Python app that collects public [PenPalsNow ads](https://www.penpalsnow.com/do/search.html) and saves them as UTF-8 CSV files. It uses Python 3.10 or newer and the standard library. No packages or browser extensions are required.
 
-## Run on Windows
+## Run the source on Windows
 
 1. Double-click **Start PenPals.cmd**. Keep the terminal open. If the browser does not open, use the local address printed in the terminal.
 2. Select **United States**, or choose a different country filter. Adjust **Age group**, **Gender** and **Page limit**. Pick **All pages** to follow each available results page. A new installation defaults to one page. Reopening the app restores the last search.
@@ -92,3 +94,16 @@ python -B app.py --help
 - `ui/selection.js` builds the PenPal CSV bookmark and handles individual selections.
 
 Run the offline Python tests with `python -B -m unittest discover -v`. If Node.js is available, use `node --test test_selection.js` for the standalone bookmark tests.
+
+## Build and verify the portable Windows demo
+
+The first release was built with CPython 3.12.10 x64 and PyInstaller 6.22.3. Run these commands in PowerShell from the repository root.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r tools\requirements-build.txt
+.\.venv\Scripts\python.exe -B tools\build_release.py
+.\.venv\Scripts\python.exe -B tools\test_release.py dist\PenPals.exe
+```
+
+The build creates `dist/PenPals.exe` and leaves the releases in `Versions/` unchanged. The smoke test runs an isolated copy, checks the interface and verifies persistence and CSV downloads with a fictional listing. It makes no requests to PenPalsNow.
